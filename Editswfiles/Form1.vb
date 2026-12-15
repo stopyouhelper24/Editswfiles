@@ -1,11 +1,18 @@
 ﻿Public Class Form1
+    Public CanSave As Boolean = True
+
     Private Password As String
     Private FilePath As String
 
+    Private ImportedText As String
+
     Private Sub NewToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles NewToolStripMenuItem.Click
-        If Not RichTextBox1.Text = "" Then
+        If Not RichTextBox1.Text = "" Or Not RichTextBox1.Text = ImportedText Then
             If MsgBox("Do you want to clear all the text?", MsgBoxStyle.YesNo, "Editswfiles") = MsgBoxResult.Yes Then
                 RichTextBox1.Text = ""
+                Me.Text = "Editswfiles"
+                FilePath = Nothing
+                Password = Nothing
             End If
         End If
     End Sub
@@ -45,6 +52,9 @@
                     passform.Password = "Null"
                 End If
 
+                Password = passform.Password
+                FilePath = OpenFileDialog1.FileName
+
                 If My.Computer.FileSystem.DirectoryExists(My.Application.Info.DirectoryPath & "\TempFolder") Then
                     My.Computer.FileSystem.DeleteDirectory(My.Application.Info.DirectoryPath & "\TempFolder", FileIO.DeleteDirectoryOption.DeleteAllContents)
                     My.Computer.FileSystem.CreateDirectory(My.Application.Info.DirectoryPath & "\TempFolder")
@@ -57,6 +67,7 @@
                 If Not RichTextBox1.Text = "" Then
                     If MsgBox("Do you want to clear all the text and open the file?", MsgBoxStyle.YesNo, "Editswfiles") = MsgBoxResult.Yes Then
                         RichTextBox1.Text = reader
+                        ImportedText = RichTextBox1.Text
                     End If
                 Else
                     RichTextBox1.Text = reader
@@ -93,10 +104,12 @@
                 If Not RichTextBox1.Text = "" Then
                     If MsgBox("Do you want to clear all the text and open the file?", MsgBoxStyle.YesNo, "Editswfiles") = MsgBoxResult.Yes Then
                         RichTextBox1.Text = reader
+                        ImportedText = RichTextBox1.Text
                         Me.Text = "Editswfiles - " & OpenFileDialog1.SafeFileName
                     End If
                 Else
                     RichTextBox1.Text = reader
+                    ImportedText = RichTextBox1.Text
                     Me.Text = "Editswfiles - " & OpenFileDialog1.SafeFileName
                 End If
 
@@ -111,10 +124,12 @@
             If Not RichTextBox1.Text = "" Then
                 If MsgBox("Do you want to clear all the text and open the file?", MsgBoxStyle.YesNo, "Editswfiles") = MsgBoxResult.Yes Then
                     RichTextBox1.Text = My.Computer.FileSystem.ReadAllText(OpenFileDialog1.FileName)
+                    ImportedText = RichTextBox1.Text
                     Me.Text = "Editswfiles - " & OpenFileDialog1.SafeFileName
                 End If
             Else
                 RichTextBox1.Text = My.Computer.FileSystem.ReadAllText(OpenFileDialog1.FileName)
+                ImportedText = RichTextBox1.Text
                 Me.Text = "Editswfiles - " & OpenFileDialog1.SafeFileName
             End If
         End If
@@ -135,68 +150,98 @@
     End Function
 
     Private Sub SaveToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SaveToolStripMenuItem.Click
+        If My.Computer.FileSystem.FileExists(FilePath) Then
+            SaveFileDialog1.FileName = FilePath
+            JustSaveFile = True
+            SaveAsToolStripMenuItem_Click(sender, e)
+        End If
     End Sub
 
+    Private Don_tForgetPasswordSave As Boolean = False
+    Private JustSaveFile As Boolean = False
+
     Private Sub SaveAsToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SaveAsToolStripMenuItem.Click
-        If SaveFileDialog1.ShowDialog() = DialogResult.OK Then
-            If SaveFileDialog1.FilterIndex = 1 Then
-                If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Then
-                    My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, RichTextBox1.Text, False)
-                End If
-            ElseIf SaveFileDialog1.FilterIndex = 2 Then
-                'swfiles 1.0
-                If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Then
-                    My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, RichTextBox1.Text, False)
-                End If
-            ElseIf SaveFileDialog1.FilterIndex = 3 Then
-                'swfiles 1.1
-                If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Then
-                    Dim writer As String = RichTextBox1.Text
-                    Dim byt As Byte() = System.Text.Encoding.UTF8.GetBytes(RichTextBox1.Text)
-                    RichTextBox1.Text = Convert.ToBase64String(byt)
-                    My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, writer, False)
-                End If
-            ElseIf SaveFileDialog1.FilterIndex = 4 Then
-                'swfiles 2.0
-                If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Then
-                    Dim writer As String = RichTextBox1.Text
-                    Dim byt As Byte() = System.Text.Encoding.UTF8.GetBytes(RichTextBox1.Text)
-                    writer = Convert.ToBase64String(byt)
-                    Dim byt2 As Byte() = System.Text.Encoding.UTF8.GetBytes(writer)
-                    writer = Convert.ToBase64String(byt2)
-                    My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, writer, False)
-                End If
-            ElseIf SaveFileDialog1.FilterIndex = 5 Then
-                'swfiles 3.0
-                Dim writer As New SWFiles.CreateSWFiles
-                Dim passwordf As New PasswordForm
+        If CanSave = False Then Return
+
+        Dim DialogRe As DialogResult
+
+        If JustSaveFile = True Then
+            DialogRe = DialogResult.OK
+        Else
+            DialogRe = SaveFileDialog1.ShowDialog()
+        End If
+
+
+        If DialogRe = DialogResult.OK Then
+        ElseIf DialogRe = DialogResult.Cancel Then
+            Return
+        End If
+
+
+        If SaveFileDialog1.FilterIndex = 1 Then
+            If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Or JustSaveFile = True Then
+                My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, RichTextBox1.Text, False)
+
+            End If
+        ElseIf SaveFileDialog1.FilterIndex = 2 Then
+            'swfiles 1.0
+            If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Or JustSaveFile = True Then
+                My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, RichTextBox1.Text, False)
+            End If
+        ElseIf SaveFileDialog1.FilterIndex = 3 Then
+            'swfiles 1.1
+            If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Or JustSaveFile = True Then
+                Dim writer As String = RichTextBox1.Text
+                Dim byt As Byte() = System.Text.Encoding.UTF8.GetBytes(RichTextBox1.Text)
+                RichTextBox1.Text = Convert.ToBase64String(byt)
+                My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, writer, False)
+            End If
+        ElseIf SaveFileDialog1.FilterIndex = 4 Then
+            'swfiles 2.0
+            If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Or JustSaveFile = True Then
+                Dim writer As String = RichTextBox1.Text
+                Dim byt As Byte() = System.Text.Encoding.UTF8.GetBytes(RichTextBox1.Text)
+                writer = Convert.ToBase64String(byt)
+                Dim byt2 As Byte() = System.Text.Encoding.UTF8.GetBytes(writer)
+                writer = Convert.ToBase64String(byt2)
+                My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, writer, False)
+            End If
+        ElseIf SaveFileDialog1.FilterIndex = 5 Then
+            'swfiles 3.0
+            Dim writer As New SWFiles.CreateSWFiles
+            Dim passwordf As New PasswordForm
+            If JustSaveFile = True Then
+                passwordf.Password = Password
+            Else
                 passwordf.ShowDialog()
+            End If
 
-                If passwordf.SkippedPassword = True Or passwordf.Password = "" Or Nothing Then
-                    passwordf.Password = "Null"
-                End If
 
-                If My.Computer.FileSystem.DirectoryExists(My.Application.Info.DirectoryPath & "\TempFolder") Then
+            If passwordf.SkippedPassword = True Or passwordf.Password = "" Or Nothing Then
+                passwordf.Password = "Null"
+            End If
+
+            If My.Computer.FileSystem.DirectoryExists(My.Application.Info.DirectoryPath & "\TempFolder") Then
+                My.Computer.FileSystem.DeleteDirectory(My.Application.Info.DirectoryPath & "\TempFolder", FileIO.DeleteDirectoryOption.DeleteAllContents)
+                My.Computer.FileSystem.CreateDirectory(My.Application.Info.DirectoryPath & "\TempFolder")
+            Else
+                My.Computer.FileSystem.CreateDirectory(My.Application.Info.DirectoryPath & "\TempFolder")
+            End If
+
+            writer.CreateSWFiles3File(SaveFileDialog1.FileName, RichTextBox1.Text, My.Application.Info.DirectoryPath & "\TempFolder", passwordf.Password)
+
+            If My.Computer.FileSystem.DirectoryExists(My.Application.Info.DirectoryPath & "\TempFolder") Then
+                Try
                     My.Computer.FileSystem.DeleteDirectory(My.Application.Info.DirectoryPath & "\TempFolder", FileIO.DeleteDirectoryOption.DeleteAllContents)
-                    My.Computer.FileSystem.CreateDirectory(My.Application.Info.DirectoryPath & "\TempFolder")
-                Else
-                    My.Computer.FileSystem.CreateDirectory(My.Application.Info.DirectoryPath & "\TempFolder")
-                End If
-
-                writer.CreateSWFiles3File(SaveFileDialog1.FileName, RichTextBox1.Text, My.Application.Info.DirectoryPath & "\TempFolder", passwordf.Password)
-
-                If My.Computer.FileSystem.DirectoryExists(My.Application.Info.DirectoryPath & "\TempFolder") Then
-                    Try
-                        My.Computer.FileSystem.DeleteDirectory(My.Application.Info.DirectoryPath & "\TempFolder", FileIO.DeleteDirectoryOption.DeleteAllContents)
-                    Catch ex As Exception
-                    End Try
-                End If
-            ElseIf SaveFileDialog1.FilterIndex = 6 Then
-                If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Then
+                Catch ex As Exception
+                End Try
+            End If
+        ElseIf SaveFileDialog1.FilterIndex = 6 Then
+            If My.Computer.FileSystem.FileExists(SaveFileDialog1.FileName) = False Or JustSaveFile = True Then
                     My.Computer.FileSystem.WriteAllText(SaveFileDialog1.FileName, RichTextBox1.Text, False)
                 End If
             End If
-        End If
+
     End Sub
 
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
@@ -305,5 +350,13 @@
 
     Private Sub AboutEditswfilesToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles AboutEditswfilesToolStripMenuItem.Click
         AbouEditswfiles.ShowDialog()
+    End Sub
+
+    Private Sub CooldownTimer_Tick(sender As Object, e As EventArgs) Handles CooldownTimer.Tick
+
+    End Sub
+
+    Public Sub FileSave()
+
     End Sub
 End Class
